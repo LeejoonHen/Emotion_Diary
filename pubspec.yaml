@@ -1,0 +1,20 @@
+name: emotion_diary
+description: 오늘의 감정을 기록하고 나만의 감정 이미지를 만드는 앱
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # 실제 NFC를 사용할 때 주석 해제
+  # nfc_manager: ^3.5.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
