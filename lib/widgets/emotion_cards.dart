@@ -1,17 +1,29 @@
 import 'package:flutter/material.dart';
 
 import 'package:emotion_diary/core/app_colors.dart';
-import 'package:emotion_diary/models/diary_models.dart';
+import 'package:emotion_diary/models/emotion.dart';
 import 'package:emotion_diary/widgets/emotion_image.dart';
 
-/// 감정 아이콘 + 이름 + % 막대
+/// 감정 아이콘 + "주 감정 · 슬픔" + 강도 막대(강도가 있을 때만)
 class EmotionScoreRow extends StatelessWidget {
-  final EmotionScore score;
-  const EmotionScoreRow({super.key, required this.score});
+  final Emotion emotion;
+
+  /// 주 감정 / 부 감정
+  final String title;
+
+  /// 1~9, 있으면 강도 막대 표시
+  final int? intensity;
+
+  const EmotionScoreRow({
+    super.key,
+    required this.emotion,
+    required this.title,
+    this.intensity,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final e = score.emotion;
+    final e = emotion;
     return Row(
       children: [
         EmotionAvatar(emotion: e),
@@ -21,18 +33,20 @@ class EmotionScoreRow extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(e.label,
+                  Text('$title · ${e.label}',
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700)),
                   const Spacer(),
-                  Text('${score.percent}%',
-                      style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700)),
+                  if (intensity != null)
+                    Text('강도 $intensity/9',
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w700)),
                 ],
               ),
+              if (intensity != null) ...[
               const SizedBox(height: 8),
               TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: score.percent / 100),
+                tween: Tween(begin: 0, end: intensity! / 9),
                 duration: const Duration(milliseconds: 900),
                 curve: Curves.easeOutCubic,
                 builder: (_, value, __) => LinearProgressIndicator(
@@ -43,6 +57,7 @@ class EmotionScoreRow extends StatelessWidget {
                   valueColor: AlwaysStoppedAnimation(e.color),
                 ),
               ),
+              ],
             ],
           ),
         ),

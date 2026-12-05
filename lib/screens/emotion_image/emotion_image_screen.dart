@@ -147,16 +147,16 @@ class _EmotionImageScreenState extends State<EmotionImageScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (!_generating && r.scores.length > 1)
+              if (!_generating && r.primary != r.secondary)
                 Wrap(
                   spacing: 8,
                   children: [
-                    for (final s in r.scores)
+                    for (final e in [r.primary, r.secondary])
                       ChoiceChip(
-                        label: Text('${s.emotion.emoji} ${s.emotion.label}'),
-                        selected: _selected == s.emotion,
-                        selectedColor: s.emotion.color.withOpacity(0.3),
-                        onSelected: (_) => _select(s.emotion),
+                        label: Text('${e.emoji} ${e.label}'),
+                        selected: _selected == e,
+                        selectedColor: e.color.withOpacity(0.3),
+                        onSelected: (_) => _select(e),
                       ),
                   ],
                 ),

@@ -59,10 +59,13 @@ class EmotionScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  for (final s in result.scores) ...[
-                    EmotionScoreRow(score: s),
-                    const SizedBox(height: 18),
-                  ],
+                  EmotionScoreRow(
+                      emotion: result.primary,
+                      title: '주 감정',
+                      intensity: result.intensity),
+                  const SizedBox(height: 18),
+                  EmotionScoreRow(emotion: result.secondary, title: '부 감정'),
+                  const SizedBox(height: 18),
                   SummaryCard(summary: result.summary),
                   const SizedBox(height: 12),
                   const Row(

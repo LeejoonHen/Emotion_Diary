@@ -118,10 +118,14 @@ class DiaryDetailScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      for (final s in record.result.scores) ...[
-                        EmotionScoreRow(score: s),
-                        const SizedBox(height: 18),
-                      ],
+                      EmotionScoreRow(
+                          emotion: record.result.primary,
+                          title: '주 감정',
+                          intensity: record.result.intensity),
+                      const SizedBox(height: 18),
+                      EmotionScoreRow(
+                          emotion: record.result.secondary, title: '부 감정'),
+                      const SizedBox(height: 18),
                       SummaryCard(summary: record.result.summary),
                       const SizedBox(height: 16),
 

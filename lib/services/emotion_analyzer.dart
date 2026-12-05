@@ -1,54 +1,35 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
 import 'package:emotion_diary/models/diary_models.dart';
-import 'package:emotion_diary/models/emotion.dart';
 
-/// 키워드 기반 감정 분석기 (나중에 AI API로 교체 가능)
+/// 감정 분석 서버(capstone/server.py)에 일기를 보내 감정을 판독
 class EmotionAnalyzer {
+  /// 빌드할 때 --dart-define=ANALYZE_URL=... 로 바꿀 수 있음
+  static const _url = String.fromEnvironment(
+    'ANALYZE_URL',
+    defaultValue: 'https://moodi-analyzer-1069765214480.asia-northeast3.run.app/analyze',
+  );
+
+  /// 서버에 APP_TOKEN을 설정했다면 --dart-define=APP_TOKEN=... 로 같은 값을 넣음
+  static const _token = String.fromEnvironment('APP_TOKEN');
+
   static Future<EmotionResult> analyze(DiaryEntry entry) async {
-    await Future.delayed(const Duration(milliseconds: 1500));
-
-    final text = entry.content;
-    final counts = <Emotion, int>{};
-    for (final e in Emotion.values) {
-      var c = 0;
-      for (final k in e.keywords) {
-        c += k.allMatches(text).length;
-      }
-      if (c > 0) counts[e] = c;
+    final res = await http
+        .post(
+          Uri.parse(_url),
+          headers: {
+            'Content-Type': 'application/json',
+            if (_token.isNotEmpty) 'X-App-Token': _token,
+          },
+          body: jsonEncode({'text': entry.content}),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (res.statusCode != 200) {
+      throw Exception('감정 분석 서버 오류 (${res.statusCode})');
     }
-
-    if (counts.isEmpty) {
-      counts[Emotion.calm] = 2;
-      counts[Emotion.anticipation] = 1;
-    }
-
-    final sorted = counts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final top = sorted.take(2).toList();
-    final total = top.fold<int>(0, (sum, e) => sum + e.value);
-
-    final percents = top.map((e) => (e.value / total * 100).round()).toList();
-    percents[0] += 100 - percents.fold<int>(0, (a, b) => a + b);
-
-    return EmotionResult(
-      entry: entry,
-      scores: [
-        for (var i = 0; i < top.length; i++)
-          EmotionScore(emotion: top[i].key, percent: percents[i]),
-      ],
-      summary: _buildSummary(top.map((e) => e.key).toList()),
-    );
-  }
-
-  static String _buildSummary(List<Emotion> list) {
-    final a = list.first;
-    if (list.length == 1) {
-      return '${a.feeling}이 가득한 하루예요. ${a.advice}';
-    }
-    final b = list[1];
-    final negative = list.firstWhere((e) => !e.positive, orElse: () => a);
-    final body = a.positive != b.positive
-        ? '${a.feeling}이 크지만, 동시에 ${b.feeling}도 느낀 하루예요.'
-        : '${a.feeling}이 크고, ${b.feeling}도 함께한 하루예요.';
-    return '$body ${negative.advice}';
+    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    return EmotionResult.fromAnalysis(entry, json);
   }
 }
