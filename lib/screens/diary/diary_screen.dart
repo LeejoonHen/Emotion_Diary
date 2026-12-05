@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:emotion_diary/core/app_colors.dart';
 import 'package:emotion_diary/core/date_utils.dart';
@@ -123,6 +124,43 @@ class _DiaryScreenState extends State<DiaryScreen> {
     return ok == true;
   }
 
+  static const _consentKey = 'ai_consent_v1';
+
+  /// 일기를 외부 AI로 보내기 전에 한 번 동의를 받음 (App Store 가이드라인 5.1.2(i))
+  Future<bool> _ensureConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_consentKey) == true) return true;
+    if (!mounted) return false;
+    final ok = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (ctx) => CupertinoAlertDialog(
+        title: const Text('감정 분석을 위해\n일기를 AI에 보내요'),
+        content: const Text(
+          '\n분석하기를 누르면 일기 내용이 무디 분석 서버(Google Cloud, 서울)를 거쳐 '
+          'OpenAI(미국)의 AI 모델로 전송돼요.\n\n'
+          '무디 서버는 일기를 저장하지 않아요. OpenAI는 받은 내용을 모델 학습에 쓰지 않으며, '
+          '오남용 확인을 위해 최대 30일간 보관할 수 있어요.\n\n'
+          '일기와 분석 결과는 이 기기에만 저장돼요.',
+          textAlign: TextAlign.left,
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: const Text('취소'),
+            onPressed: () => Navigator.pop(ctx, false),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            child: const Text('동의하고 분석'),
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return false;
+    await prefs.setBool(_consentKey, true);
+    return true;
+  }
+
   Future<void> _analyze() async {
     final text = _controller.text.trim();
     if (text.isEmpty) {
@@ -137,6 +175,7 @@ class _DiaryScreenState extends State<DiaryScreen> {
     if (repo.hasRecord(_date) && !_isEditingSameDate && _savedKey != key) {
       if (!await _confirmOverwrite() || !mounted) return;
     }
+    if (!await _ensureConsent() || !mounted) return;
 
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
