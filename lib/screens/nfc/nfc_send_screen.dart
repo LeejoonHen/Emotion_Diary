@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:emotion_diary/core/app_colors.dart';
 import 'package:emotion_diary/models/diary_models.dart';
@@ -30,8 +31,9 @@ class NfcSendScreen extends StatefulWidget {
 
 class _NfcSendScreenState extends State<NfcSendScreen>
     with TickerProviderStateMixin {
-  // 실제 NFC를 사용할 땐 RealNfcService()로 교체
-  final NfcService _nfc = MockNfcService();
+  /// 실패 원인을 알 수 있도록 태그 종류와 주고받은 프레임을 모아 둠
+  final _log = <String>[];
+  late final NfcService _nfc = EtagNfcService(log: _log.add);
 
   late final AnimationController _pulse = AnimationController(
     vsync: this,
@@ -53,6 +55,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
   }
 
   Future<void> _startSend() async {
+    _log.clear();
     setState(() => _state = NfcState.waiting);
     if (!_pulse.isAnimating) _pulse.repeat();
     try {
@@ -112,6 +115,16 @@ class _NfcSendScreenState extends State<NfcSendScreen>
               ),
               const Spacer(flex: 3),
               if (_state == NfcState.error) ...[
+                TextButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _log.join('\n')));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('진단 로그를 복사했어요')),
+                    );
+                  },
+                  child: const Text('진단 로그 복사'),
+                ),
+                const SizedBox(height: 4),
                 GradientButton(label: '다시 시도', onPressed: _startSend),
                 const SizedBox(height: 12),
               ],
