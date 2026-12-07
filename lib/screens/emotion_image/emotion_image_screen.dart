@@ -1,8 +1,4 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import 'package:emotion_diary/core/app_colors.dart';
 import 'package:emotion_diary/core/date_utils.dart';
@@ -31,10 +27,8 @@ class EmotionImageScreen extends StatefulWidget {
 }
 
 class _EmotionImageScreenState extends State<EmotionImageScreen> {
-  final _cardKey = GlobalKey();
   late Emotion _selected = widget.initialEmotion ?? widget.result.primary;
   late bool _generating = widget.showGenerating;
-  bool _capturing = false;
 
   @override
   void initState() {
@@ -57,32 +51,11 @@ class _EmotionImageScreenState extends State<EmotionImageScreen> {
     }
   }
 
-  Future<Uint8List?> _captureImage() async {
-    final boundary =
-        _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return null;
-    final image = await boundary.toImage(pixelRatio: 3);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    return byteData?.buffer.asUint8List();
-  }
-
-  Future<void> _send() async {
-    setState(() => _capturing = true);
-    final bytes = await _captureImage();
-    if (!mounted) return;
-    setState(() => _capturing = false);
-
-    if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('이미지를 만들지 못했어요. 다시 시도해주세요.')),
-      );
-      return;
-    }
+  void _send() {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => NfcSendScreen(
-          imageBytes: bytes,
           result: widget.result,
           emotion: _selected,
         ),
@@ -110,7 +83,6 @@ class _EmotionImageScreenState extends State<EmotionImageScreen> {
                       child: _generating
                           ? const _GeneratingPlaceholder()
                           : RepaintBoundary(
-                              key: _cardKey,
                               child: Container(
                                 decoration: BoxDecoration(
                                   color: AppColors.cream,
@@ -164,7 +136,6 @@ class _EmotionImageScreenState extends State<EmotionImageScreen> {
               OutlinePillButton(
                 label: '이미지 전송',
                 width: 170,
-                loading: _capturing,
                 onPressed: _generating ? null : _send,
               ),
               const SizedBox(height: 20),

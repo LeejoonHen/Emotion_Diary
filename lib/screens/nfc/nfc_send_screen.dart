@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,13 +12,11 @@ import 'package:emotion_diary/widgets/emotion_image.dart';
 enum NfcState { waiting, done, error }
 
 class NfcSendScreen extends StatefulWidget {
-  final Uint8List imageBytes;
   final EmotionResult result;
   final Emotion emotion;
 
   const NfcSendScreen({
     super.key,
-    required this.imageBytes,
     required this.result,
     required this.emotion,
   });
@@ -59,7 +55,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
     setState(() => _state = NfcState.waiting);
     if (!_pulse.isAnimating) _pulse.repeat();
     try {
-      await _nfc.send(widget.imageBytes, widget.result, widget.emotion);
+      await _nfc.send(widget.result, widget.emotion);
       if (!mounted) return;
       setState(() => _state = NfcState.done);
       _pulse.stop();
