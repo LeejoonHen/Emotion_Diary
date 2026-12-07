@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,13 +12,11 @@ import 'package:emotion_diary/widgets/emotion_image.dart';
 enum NfcState { waiting, done, error }
 
 class NfcSendScreen extends StatefulWidget {
-  final Uint8List imageBytes;
   final EmotionResult result;
   final Emotion emotion;
 
   const NfcSendScreen({
     super.key,
-    required this.imageBytes,
     required this.result,
     required this.emotion,
   });
@@ -59,7 +55,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
     setState(() => _state = NfcState.waiting);
     if (!_pulse.isAnimating) _pulse.repeat();
     try {
-      await _nfc.send(widget.imageBytes, widget.result, widget.emotion);
+      await _nfc.send(widget.result, widget.emotion);
       if (!mounted) return;
       setState(() => _state = NfcState.done);
       _pulse.stop();
@@ -114,7 +110,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
                 style: const TextStyle(fontSize: 17),
               ),
               const Spacer(flex: 3),
-              if (_state == NfcState.error) ...[
+              if (_state != NfcState.waiting)
                 TextButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: _log.join('\n')));
@@ -124,6 +120,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
                   },
                   child: const Text('진단 로그 복사'),
                 ),
+              if (_state == NfcState.error) ...[
                 const SizedBox(height: 4),
                 GradientButton(label: '다시 시도', onPressed: _startSend),
                 const SizedBox(height: 12),

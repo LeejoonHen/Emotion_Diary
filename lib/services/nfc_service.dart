@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 
 import 'package:emotion_diary/models/diary_models.dart';
@@ -10,7 +10,7 @@ import 'package:emotion_diary/services/etag/etag_image.dart';
 
 /// NFC 전송 인터페이스
 abstract class NfcService {
-  Future<void> send(Uint8List imageBytes, EmotionResult result, Emotion emotion);
+  Future<void> send(EmotionResult result, Emotion emotion);
   void cancel();
 }
 
@@ -22,13 +22,14 @@ class EtagNfcService implements NfcService {
   EtagNfcService({this.log});
 
   @override
-  Future<void> send(
-      Uint8List imageBytes, EmotionResult result, Emotion emotion) async {
+  Future<void> send(EmotionResult result, Emotion emotion) async {
     final availability = await FlutterNfcKit.nfcAvailability;
     if (availability != NFCAvailability.available) {
       throw EtagException('이 기기에서는 NFC를 사용할 수 없어요');
     }
-    final white = prepareEtagImage(imageBytes);
+    // 화면 캡처 대신 감정 원본 이미지를 써야 태그 화면을 가득 채우고 선명함
+    final asset = await rootBundle.load(emotion.asset);
+    final white = prepareEtagImage(asset.buffer.asUint8List());
 
     final tag = await FlutterNfcKit.poll(
       timeout: const Duration(seconds: 30),
