@@ -5,10 +5,12 @@ import 'package:image/image.dart' as img;
 import 'package:emotion_diary/services/etag/etag_2in7.dart';
 
 /// 감정 카드 PNG를 2.7인치 태그(264x176, 흑백)에 맞게 변환.
-/// 비율을 유지해 가운데에 놓고(남는 곳은 흰색) Floyd-Steinberg 디더링으로 흑백화.
-/// 반환값은 행 우선 픽셀이며 흰색이면 true.
+/// 태그를 세로로 들고 보도록 세로 화면(176x264)에 비율을 유지해 가운데에 놓고
+/// (남는 곳은 흰색) Floyd-Steinberg 디더링으로 흑백화한 뒤, 시계 방향으로 90도 돌려
+/// 태그의 가로 화면에 맞춤. 세로 이미지의 위쪽이 가로 화면의 오른쪽에 옴.
+/// 반환값은 264x176 행 우선 픽셀이며 흰색이면 true.
 List<bool> prepareEtagImage(Uint8List png) {
-  const w = Etag2in7.width, h = Etag2in7.height;
+  const w = Etag2in7.height, h = Etag2in7.width; // 세로 화면
   final src = img.decodeImage(png);
   if (src == null) throw const FormatException('이미지를 읽지 못했어요');
 
@@ -27,7 +29,10 @@ List<bool> prepareEtagImage(Uint8List png) {
     for (var x = 0; x < fitted.width; x++) {
       final p = fitted.getPixel(x, y);
       final a = p.aNormalized;
-      final l = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+      // 채널 깊이(8/16비트)와 상관없이 0~1로 읽음. 아이폰 캡처는 16비트일 수 있음
+      final l = 255 *
+          (0.299 * p.rNormalized + 0.587 * p.gNormalized + 0.114 * p.bNormalized)
+              .clamp(0.0, 1.0);
       lum[(top + y) * w + left + x] = l * a + 255 * (1 - a);
     }
   }
@@ -48,5 +53,13 @@ List<bool> prepareEtagImage(Uint8List png) {
       }
     }
   }
-  return white;
+
+  // 세로 (px, py) → 가로 (x, y) = (h - 1 - py, px)
+  final out = List<bool>.filled(w * h, true);
+  for (var py = 0; py < h; py++) {
+    for (var px = 0; px < w; px++) {
+      out[px * h + (h - 1 - py)] = white[py * w + px];
+    }
+  }
+  return out;
 }

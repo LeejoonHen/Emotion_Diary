@@ -114,7 +114,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
                 style: const TextStyle(fontSize: 17),
               ),
               const Spacer(flex: 3),
-              if (_state == NfcState.error) ...[
+              if (_state != NfcState.waiting)
                 TextButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: _log.join('\n')));
@@ -124,6 +124,7 @@ class _NfcSendScreenState extends State<NfcSendScreen>
                   },
                   child: const Text('진단 로그 복사'),
                 ),
+              if (_state == NfcState.error) ...[
                 const SizedBox(height: 4),
                 GradientButton(label: '다시 시도', onPressed: _startSend),
                 const SizedBox(height: 12),
