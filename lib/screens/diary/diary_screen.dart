@@ -141,9 +141,20 @@ class _DiaryScreenState extends State<DiaryScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
 
-    final result = await EmotionAnalyzer.analyze(
-      DiaryEntry(date: _date, content: text),
-    );
+    final EmotionResult result;
+    try {
+      result = await EmotionAnalyzer.analyze(
+        DiaryEntry(date: _date, content: text),
+      );
+    } catch (e) {
+      debugPrint('감정 분석 실패: $e');
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('감정 분석에 실패했어요. 잠시 후 다시 시도해주세요.')),
+      );
+      return;
+    }
     await repo.save(DiaryRecord.fromResult(result)); // 캘린더에 저장
     _savedKey = key;
 

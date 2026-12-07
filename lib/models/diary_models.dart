@@ -18,56 +18,78 @@ class DiaryEntry {
       );
 }
 
-/// 감정 하나의 점수
-class EmotionScore {
-  final Emotion emotion;
-  final int percent;
-  const EmotionScore({required this.emotion, required this.percent});
-
-  Map<String, dynamic> toJson() => {
-        'emotion': emotion.name,
-        'percent': percent,
-      };
-
-  static EmotionScore? tryFromJson(Map<String, dynamic> json) {
-    final e = emotionFromName(json['emotion'] as String?);
-    if (e == null) return null;
-    return EmotionScore(emotion: e, percent: (json['percent'] as num).toInt());
-  }
-}
-
-/// 감정 분석 결과
+/// 감정 분석 결과 (분석 서버 /analyze 응답)
 class EmotionResult {
   final DiaryEntry entry;
-  final List<EmotionScore> scores;
-  final String summary;
+
+  /// 가장 두드러진 감정
+  final Emotion primary;
+
+  /// 함께 나타나는 감정
+  final Emotion secondary;
+
+  /// 주 감정의 강도 (1~9)
+  final int intensity;
+
+  /// 주 감정 판독에 대해 모델이 스스로 매긴 확신도 (0~1)
+  final double confidence;
+
+  /// 주·부 감정 조합의 플루치크 합성 감정 (예: 씁쓸함)
+  final String? composite;
+
+  /// 부정적인 감정이 강할 때(강도 7 이상)의 대응 코멘트
+  final String? advice;
+
   const EmotionResult({
     required this.entry,
-    required this.scores,
-    required this.summary,
+    required this.primary,
+    required this.secondary,
+    required this.intensity,
+    required this.confidence,
+    this.composite,
+    this.advice,
   });
 
-  /// 가장 큰 감정
-  Emotion get primary => scores.first.emotion;
+  String get summary => [
+        composite != null
+            ? '합성 감정: $composite (${primary.label} + ${secondary.label})'
+            : '오늘의 감정: ${primary.label}',
+        if (advice != null) advice!,
+      ].join('\n');
 
   Map<String, dynamic> toJson() => {
         'entry': entry.toJson(),
-        'scores': [for (final s in scores) s.toJson()],
-        'summary': summary,
+        'primary': primary.name,
+        'secondary': secondary.name,
+        'intensity': intensity,
+        'confidence': confidence,
+        'composite': composite,
+        'advice': advice,
       };
 
-  factory EmotionResult.fromJson(Map<String, dynamic> json) {
-    final scores = (json['scores'] as List)
-        .map((e) => EmotionScore.tryFromJson(Map<String, dynamic>.from(e as Map)))
-        .whereType<EmotionScore>()
-        .toList();
-    if (scores.isEmpty) throw const FormatException('감정 점수가 없습니다');
+  /// 서버 응답이나 저장된 기록에서 결과를 만듦
+  factory EmotionResult.fromAnalysis(DiaryEntry entry, Map<String, dynamic> json) {
+    final primary = emotionFromName(json['primary'] as String?);
+    final secondary = emotionFromName(json['secondary'] as String?);
+    if (primary == null || secondary == null) {
+      throw const FormatException('감정 판독 결과가 없습니다');
+    }
     return EmotionResult(
-      entry: DiaryEntry.fromJson(Map<String, dynamic>.from(json['entry'] as Map)),
-      scores: scores,
-      summary: json['summary'] as String? ?? '',
+      entry: entry,
+      primary: primary,
+      secondary: secondary,
+      intensity: (json['intensity'] as num).toInt(),
+      confidence: (json['confidence'] as num).toDouble(),
+      composite: json['composite'] as String?,
+      advice: json['advice'] as String?,
     );
   }
+
+  factory EmotionResult.fromJson(Map<String, dynamic> json) =>
+      EmotionResult.fromAnalysis(
+        DiaryEntry.fromJson(Map<String, dynamic>.from(json['entry'] as Map)),
+        json,
+      );
 }
 
 /// 캘린더에 저장되는 하루 기록
